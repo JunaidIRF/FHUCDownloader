@@ -1,0 +1,28 @@
+# a whitelist: only these can be added
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
+!/build_release.bat
+!/docs/
+!/FHUCDownloader/
+!/DepotDownloaderMod-master/
+!/fh.keys
+!/304391_1119803872167271589.manifest
+
+# never, wherever they are
+*.exe
+*.dll
+*.7z
+*.sha256
+*.config
+Thumbs.db
+bin/
+obj/
+.vs/
+# unused art of the game
+header.jpg
+capsule_*.jpg
+library_600x900.jpg
+page_bg_*.jpg

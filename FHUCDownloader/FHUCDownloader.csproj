@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>FHUCDownloader</AssemblyName>
+    <RootNamespace>FHUCDownloader</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WPF's font engine needs culture data, so no InvariantGlobalization; Program pins the invariant culture instead -->
+    <Version>0.0.1</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>For Honor: Unchained Downloader</Product>
+    <Description>Downloads For Honor and installs For Honor: Unchained</Description>
+    <!-- the downloader project is an exe; it is used here as a library -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF leaves System.IO out of the implicit usings (Path clashes with Shapes.Path); nothing here uses Shapes in code -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DepotDownloaderMod-master\DepotDownloader\DepotDownloaderMod.csproj"
+                      AdditionalProperties="UseAppHost=false;SelfContained=false;GenerateRuntimeConfigurationFiles=false" />
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the UI font -->
+    <Resource Include="Assets\Fonts\ConduitITC-Regular.otf" Condition="Exists('Assets\Fonts\ConduitITC-Regular.otf')" />
+    <Resource Include="Assets\Fonts\ConduitITC-Medium.otf" Condition="Exists('Assets\Fonts\ConduitITC-Medium.otf')" />
+    <Resource Include="Assets\Fonts\ConduitITC-Bold.otf" Condition="Exists('Assets\Fonts\ConduitITC-Bold.otf')" />
+    <EmbeddedResource Include="Assets\library_hero.jpg" LogicalName="hero.jpg" Condition="Exists('Assets\library_hero.jpg')" />
+    <EmbeddedResource Include="Assets\logo_unchained.png" LogicalName="logo.png" />
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="Assets\patch_files.txt" LogicalName="patch_files.txt" />    <EmbeddedResource Include="..\fh.keys" LogicalName="fh.keys" Condition="Exists('..\fh.keys')" />
+    <!-- Steam build 70.737 (manifest 1119803872167271589), the build For Honor: Unchained is made for -->
+    <EmbeddedResource Include="..\304391_1119803872167271589.manifest" LogicalName="depot.manifest" Condition="Exists('..\304391_1119803872167271589.manifest')" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,661 @@
+<Window x:Class="FHUCDownloader.MainWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FHUCDownloader"
+        Title="For Honor: Unchained" Width="1060" Height="640"
+        ResizeMode="CanMinimize" WindowStyle="None" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource C.BgB}" Foreground="{StaticResource C.TextB}"
+        FontFamily="{StaticResource F.Body}" FontSize="14"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Ideal">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="root" ClipToBounds="True">
+
+        <!-- ================================================= art -->
+        <Canvas ClipToBounds="True" IsHitTestVisible="False">
+            <Image x:Name="art" Height="640" Canvas.Left="-360" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+        </Canvas>
+        <Rectangle Fill="#40090806" IsHitTestVisible="False" />
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#F50C0B09" Offset="0" />
+                    <GradientStop Color="#EA0C0B09" Offset="0.32" />
+                    <GradientStop Color="#A80C0B09" Offset="0.5" />
+                    <GradientStop Color="#260C0B09" Offset="0.68" />
+                    <GradientStop Color="#000C0B09" Offset="0.84" />
+                    <GradientStop Color="#700C0B09" Offset="1" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#000C0B09" Offset="0.5" />
+                    <GradientStop Color="#EB0C0B09" Offset="1" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle Height="120" VerticalAlignment="Top" IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#B8000000" Offset="0" />
+                    <GradientStop Color="#00000000" Offset="1" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+
+        <!-- behind the sign-in card: the art steps back -->
+        <Rectangle x:Name="authScrim" Fill="#BF070707" IsHitTestVisible="False" Visibility="Collapsed" />
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ================================================= title bar
+                 Only the account as plain text (icon, name, chevron) and the window buttons. No mark or caption: the
+                 logo is pinned on the page right below. No pill. -->
+            <Grid Grid.Row="0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="chip" Style="{StaticResource Btn.Chip}" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <StackPanel Orientation="Horizontal">
+                            <local:Icon x:Name="avatarGlyph" Kind="user" Size="16" />
+                            <TextBlock x:Name="lblAccount" Margin="8,0,0,1" VerticalAlignment="Center" />
+                            <local:Icon x:Name="chevron" Kind="chevron-down" Size="14" Margin="6,1,0,0" />
+                        </StackPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="accountMenu" Placement="Bottom">
+                                <MenuItem x:Name="miAccount" IsEnabled="False" Tag="user" />
+                                <Separator />
+                                <MenuItem x:Name="miSignOut" Header="Sign out" Tag="log-out" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Rectangle Width="1" Height="16" Fill="#26FFFFFF" Margin="10,0,4,0" />
+                    <Button x:Name="btnMin" Style="{StaticResource Btn.Chrome}" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <local:Icon Kind="minus" Size="16" StrokeWidth="1.5" />
+                    </Button>
+                    <Button x:Name="btnClose" Style="{StaticResource Btn.ChromeClose}" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <local:Icon Kind="x" Size="16" StrokeWidth="1.5" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- ================================================= pages -->
+            <Grid Grid.Row="1" Margin="64,0,0,0">
+                <!-- the logo, once, in the same spot on every page (hidden behind the sign-in cards). The letters are
+                     rearranged flush-left in code (LeftAlignedLogo): FOR, HONOR's H stem and UNCHAINED on the page's
+                     text column, the sword tip hanging into the margin (crop px: stem at x 50, letters from y 16, at 212/598 scale). Pages start at one
+                     fixed line under it, so nothing moves between screens. -->
+                <Image x:Name="logoPinned" Width="212" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-18,24,0,0"
+                       RenderOptions.BitmapScalingMode="HighQuality" />
+                <Button x:Name="btnBack" Style="{StaticResource Btn.Quiet}" Content="Back"
+                        VerticalAlignment="Top" Margin="0,4,0,0" Visibility="Collapsed" />
+
+                <!-- ============ sign in: one solid card in front of the dimmed art. The form on the left, a hairline,
+                     the QR code on the right (as in Steam's own sign-in), and a footer band with Back and the Ubisoft route.
+                     Steam Guard reuses the card: the code on the left, the phone on the right. -->
+                <Grid x:Name="pageLogin" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="-64,0,0,6" Visibility="Collapsed">
+                    <Border Width="760" Background="#F7101010" BorderBrush="#2EFFFFFF" BorderThickness="1">
+                        <StackPanel>
+                            <Grid>
+                                <!-- account name + password | QR code -->
+                                <Grid x:Name="viewCreds">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="1" />
+                                        <ColumnDefinition Width="292" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="40,36,40,34">
+                                        <local:TrackedText Text="Sign in with Steam" Style="{StaticResource T.Title}" FontSize="28" />
+                                        <TextBlock Text="Your account is only used to download the game." Style="{StaticResource T.Body}" Margin="0,8,0,26" />
+                                        <local:TrackedText Text="Account name" Style="{StaticResource T.Label}" Margin="0,0,0,8" />
+                                        <TextBox x:Name="inUser" Style="{StaticResource Input}" />
+                                        <local:TrackedText Text="Password" Style="{StaticResource T.Label}" Margin="0,18,0,8" />
+                                        <Grid>
+                                            <PasswordBox x:Name="inPass" Style="{StaticResource PasswordInput}" Padding="16,0,48,0" />
+                                            <TextBox x:Name="inPassPlain" Style="{StaticResource Input}" Padding="16,0,48,0" Visibility="Collapsed" />
+                                            <Button x:Name="btnReveal" Style="{StaticResource Btn.Chrome}" Width="46" Height="46" Cursor="Hand"
+                                                    HorizontalAlignment="Right" ToolTip="Show password" Foreground="{StaticResource C.Bone55B}" IsTabStop="False" />
+                                        </Grid>
+                                        <CheckBox x:Name="chkRemember" Style="{StaticResource Check}" Content="Keep me signed in" Margin="0,18,0,0" />
+                                        <Button x:Name="btnSignIn" Style="{StaticResource Btn.Primary}" Content="Sign in" Margin="0,26,0,0" />
+                                        <local:StatusRow x:Name="loginStatus" Margin="0,14,0,0" />
+                                    </StackPanel>
+                                    <Rectangle Grid.Column="1" Fill="#1FFFFFFF" Margin="0,36" />
+                                    <!-- the QR code starts by itself when the page opens; Steam refreshes it while it waits -->
+                                    <StackPanel x:Name="qrPanel" Grid.Column="2" Margin="40,36,40,34">
+                                        <local:TrackedText Text="Or scan with your phone" Style="{StaticResource T.Label}" />
+                                        <Grid Width="212" Height="212" Margin="0,18,0,0" HorizontalAlignment="Left">
+                                            <Border x:Name="qrPlate" Background="#14FFFFFF" />
+                                            <Image x:Name="qrImage" Margin="12" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                            <local:Spinner x:Name="qrSpin" Width="22" Height="22" />
+                                        </Grid>
+                                        <TextBlock x:Name="lblQrMsg" Style="{StaticResource T.Small}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19" Margin="0,16,0,0"
+                                                   Text="Open the Steam Mobile App and scan this code." />
+                                        <Button x:Name="btnQrRetry" Style="{StaticResource Btn.Link}" Content="Try again" FontSize="13" Margin="0,6,0,0" Visibility="Collapsed" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Steam Guard: a code, or an approval in the Steam Mobile App -->
+                                <Grid x:Name="viewGuard" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="1" />
+                                        <ColumnDefinition Width="292" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="40,36,40,34">
+                                        <local:TrackedText x:Name="lblGuardTitle" Text="Enter your code" Style="{StaticResource T.Title}" FontSize="28" />
+                                        <TextBlock x:Name="lblGuardMsg" Style="{StaticResource T.Body}" Margin="0,8,0,28" />
+                                        <StackPanel x:Name="guardCodeArea">
+                                            <StackPanel x:Name="codeCells" Orientation="Horizontal" />
+                                            <Button x:Name="btnCode" Style="{StaticResource Btn.Primary}" Content="Continue" Margin="0,28,0,0" />
+                                        </StackPanel>
+                                        <StackPanel x:Name="guardPhoneArea" Orientation="Horizontal" Visibility="Collapsed">
+                                            <local:Spinner Width="16" Height="16" />
+                                            <TextBlock Text="Waiting for your approval" Style="{StaticResource T.Body}" Foreground="{StaticResource C.BoneB}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <local:StatusRow x:Name="guardStatus" Margin="0,14,0,0" />
+                                    </StackPanel>
+                                    <Rectangle Grid.Column="1" Fill="#1FFFFFFF" Margin="0,36" />
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <local:Icon Kind="smartphone" Size="76" StrokeWidth="1.1" Foreground="{StaticResource C.Bone55B}" />
+                                        <TextBlock Text="Steam Mobile App" Style="{StaticResource T.Small}" HorizontalAlignment="Center" Margin="0,14,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+
+                            <!-- footer band: leave on the left, the other route on the right -->
+                            <Border BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0" Background="#0B0B0B" Padding="40,13">
+                                <Grid>
+                                    <Button x:Name="btnLoginBack" Style="{StaticResource Btn.Quiet}" Content="Back" VerticalAlignment="Center" />
+                                    <Button x:Name="lnkGuardCancel" Style="{StaticResource Btn.Quiet}" Content="Cancel" VerticalAlignment="Center" Visibility="Collapsed" />
+                                    <Button x:Name="lnkUbisoft" Style="{StaticResource Btn.Link}" Content="I own For Honor on Ubisoft Connect" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <Button x:Name="lnkGuardSwitch" Style="{StaticResource Btn.Link}" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ============ ownership: the step after signing in, so the same card in front of the dimmed art.
+                     Checking: a spinner by the title. Not found: the icon, one line, and the two other ways in. -->
+                <Grid x:Name="pageOwner" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="-64,0,0,6" Visibility="Collapsed">
+                    <Border Width="600" Background="#F7101010" BorderBrush="#2EFFFFFF" BorderThickness="1">
+                        <StackPanel>
+                            <Grid Margin="40,36,40,34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="30" Margin="0,4,20,0" VerticalAlignment="Top">
+                                    <local:Spinner x:Name="ownerSpin" Width="24" Height="24" HorizontalAlignment="Left" />
+                                    <local:Icon x:Name="ownerIcon" Kind="search-x" Size="30" StrokeWidth="1.6" HorizontalAlignment="Left" Visibility="Collapsed" />
+                                </Grid>
+                                <StackPanel Grid.Column="1">
+                                    <local:TrackedText x:Name="lblOwnerTitle" Style="{StaticResource T.Title}" FontSize="26" />
+                                    <TextBlock x:Name="lblOwnerMsg" Style="{StaticResource T.Body}" Margin="0,10,0,0" />
+                                    <StackPanel x:Name="ownerActions" Orientation="Horizontal" Margin="0,28,0,0">
+                                        <Button x:Name="btnUbi" Style="{StaticResource Btn.Secondary}" Content="I own it on Ubisoft Connect" Height="48" />
+                                    </StackPanel>
+                                    <local:StatusRow x:Name="ubiStatus" Margin="0,16,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <Border BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0" Background="#0B0B0B" Padding="40,13">
+                                <Grid>
+                                    <Button x:Name="btnOwnerBack" Style="{StaticResource Btn.Quiet}" Content="Back" VerticalAlignment="Center" />
+                                    <Button x:Name="lnkOtherAccount" Style="{StaticResource Btn.Link}" Content="Use another Steam account" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ============ download -->
+                <StackPanel x:Name="pageDownload" Width="420" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,138,0,0" Visibility="Collapsed">
+                    <TextBlock x:Name="lblDlTitle" Text="Install For Honor" Style="{StaticResource T.Display}" />
+
+                    <!-- the two ways in, before a folder is chosen. The install that's already on the PC comes first:
+                         most players have the game, and only the files that differ from build 70.737 are downloaded. -->
+                    <StackPanel x:Name="dlChoices" Visibility="Collapsed">
+                        <TextBlock Text="Use the game you already have, or download it." Style="{StaticResource T.Body}" Margin="0,8,0,24" />
+                        <Button x:Name="btnChooseExisting" Style="{StaticResource Btn.Choice}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <local:Icon Kind="hard-drive" Size="24" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" />
+                                <StackPanel Grid.Column="1">
+                                    <local:TrackedText Text="I have For Honor installed" FontFamily="{StaticResource F.UIMedium}" FontSize="16" Tracking="0.05" />
+                                    <TextBlock x:Name="lblExistingSub" Style="{StaticResource T.Small}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19" Margin="0,6,0,0"
+                                               Text="Steam or Ubisoft Connect, any version. Only the files that differ are downloaded." />
+                                </StackPanel>
+                                <local:Icon Grid.Column="2" Kind="chevron-right" Size="18" Margin="16,0,0,0" />
+                            </Grid>
+                        </Button>
+                        <Button x:Name="btnChooseFresh" Style="{StaticResource Btn.Choice}" Margin="0,12,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <local:Icon Kind="download" Size="24" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" />
+                                <StackPanel Grid.Column="1">
+                                    <local:TrackedText Text="Download For Honor" FontFamily="{StaticResource F.UIMedium}" FontSize="16" Tracking="0.05" />
+                                    <TextBlock x:Name="lblFreshSub" Style="{StaticResource T.Small}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19" Margin="0,6,0,0"
+                                               Text="A full install from Steam." />
+                                </StackPanel>
+                                <local:Icon Grid.Column="2" Kind="chevron-right" Size="18" Margin="16,0,0,0" />
+                            </Grid>
+                        </Button>
+                        <Button x:Name="lnkPickOther" Style="{StaticResource Btn.Link}" Content="My install is somewhere else" FontSize="13" Margin="0,14,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+
+                    <!-- a game that's here: the two ways to set it up. Nothing else on this screen but the folder it's about -->
+                    <StackPanel x:Name="dlModes" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,24">
+                            <local:Icon Kind="hard-drive" Size="15" Foreground="{StaticResource C.TextFaintB}" />
+                            <TextBlock x:Name="lblModePath" Style="{StaticResource T.Small}" Foreground="{StaticResource C.TextMutedB}" Margin="10,0,0,0" MaxWidth="320" VerticalAlignment="Center" />
+                            <Button x:Name="lnkModeChange" Style="{StaticResource Btn.Link}" Content="Change" FontSize="12.5" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button x:Name="btnModeSeparate" Style="{StaticResource Btn.Choice}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <local:Icon Kind="folder" Size="24" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" />
+                                <StackPanel Grid.Column="1">
+                                    <local:TrackedText Text="Keep my game as it is" FontFamily="{StaticResource F.UIMedium}" FontSize="16" Tracking="0.05" />
+                                    <TextBlock x:Name="lblModeSeparate" Style="{StaticResource T.Small}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19" Margin="0,6,0,0"
+                                               Text="Makes a separate Unchained folder that shares the big files." />
+                                </StackPanel>
+                                <local:Icon Grid.Column="2" Kind="chevron-right" Size="18" Margin="16,0,0,0" />
+                            </Grid>
+                        </Button>
+                        <Button x:Name="btnModeDirect" Style="{StaticResource Btn.Choice}" Margin="0,12,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <local:Icon Kind="package" Size="24" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" />
+                                <StackPanel Grid.Column="1">
+                                    <local:TrackedText Text="Patch this folder directly" FontFamily="{StaticResource F.UIMedium}" FontSize="16" Tracking="0.05" />
+                                    <TextBlock x:Name="lblModeDirect" Style="{StaticResource T.Small}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19" Margin="0,6,0,0"
+                                               Text="Changes the game in this folder. Use a copy." />
+                                </StackPanel>
+                                <local:Icon Grid.Column="2" Kind="chevron-right" Size="18" Margin="16,0,0,0" />
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- folder + options (while no download is under way) -->
+                    <StackPanel x:Name="dlForm">
+                        <local:TrackedText Text="Install location" Style="{StaticResource T.Label}" Margin="0,24,0,8" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="inDir" Style="{StaticResource Input}" />
+                            <Button x:Name="btnBrowse" Grid.Column="1" Style="{StaticResource Btn.Icon}" Height="48" Width="48" Margin="8,0,0,0"
+                                    ToolTip="Browse">
+                                <local:Icon Kind="folder-open" />
+                            </Button>
+                        </Grid>
+                        <!-- space: two plain figures; a line below only when something is wrong -->
+                        <Grid x:Name="spaceStats" Margin="0,18,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel x:Name="needStat">
+                                <local:TrackedText x:Name="lblNeedLabel" Text="Required" Style="{StaticResource T.Label}" />
+                                <TextBlock x:Name="lblNeed" FontFamily="{StaticResource F.UIMedium}" FontSize="20" Foreground="{StaticResource C.BoneB}" Margin="0,6,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <local:TrackedText x:Name="lblFreeLabel" Text="Free" Style="{StaticResource T.Label}" />
+                                <TextBlock x:Name="lblFree" FontFamily="{StaticResource F.UIMedium}" FontSize="20" Foreground="{StaticResource C.BoneB}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="lblSpace" Style="{StaticResource T.Small}" Foreground="{StaticResource C.ErrorB}" Margin="0,8,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+
+                    <!-- an install that's already here: Unchained gets its own folder next to it that shares its game files
+                         (LinkedInstall). One card: the game it comes from, the Unchained folder, the space; one line under it. -->
+                    <StackPanel x:Name="dlUpdate" Visibility="Collapsed">
+                        <Border Background="#C70A0A0A" BorderBrush="#33FFFFFF" BorderThickness="1" Margin="0,22,0,0">
+                            <StackPanel>
+                                <Grid Margin="20,14,16,13">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <local:Icon Kind="hard-drive" Size="24" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" Foreground="{StaticResource C.Bone70B}" />
+                                    <StackPanel Grid.Column="1">
+                                        <local:TrackedText x:Name="lblUpSource" Text="Your game" FontFamily="{StaticResource F.UIMedium}" FontSize="15" Tracking="0.05" Foreground="{StaticResource C.BoneB}" />
+                                        <TextBlock x:Name="lblUpdatePath" Style="{StaticResource T.Small}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="btnUpdateChange" Grid.Column="2" Style="{StaticResource Btn.Quiet}" Content="Change" FontSize="13" VerticalAlignment="Top" Margin="14,0,0,0" />
+                                </Grid>
+                                <Rectangle Height="1" Fill="#1FFFFFFF" />
+                                <Grid Margin="20,13,16,13">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <local:Icon Kind="folder" Size="24" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" Foreground="{StaticResource C.Bone70B}" />
+                                    <StackPanel Grid.Column="1">
+                                        <local:TrackedText Text="Unchained folder" FontFamily="{StaticResource F.UIMedium}" FontSize="15" Tracking="0.05" Foreground="{StaticResource C.BoneB}" />
+                                        <TextBlock x:Name="lblTwinPath" Style="{StaticResource T.Small}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" />
+                                        <!-- what it takes on the drive: only what isn't shared -->
+                                        <TextBlock x:Name="lblTwinSpace" Style="{StaticResource T.Small}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="btnTwinChange" Grid.Column="2" Style="{StaticResource Btn.Quiet}" Content="Change" FontSize="13" VerticalAlignment="Top" Margin="14,0,0,0" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <!-- the one thing to know, said plainly: their install isn't changed -->
+                        <TextBlock x:Name="lblUpNote" Style="{StaticResource T.Small}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19" Margin="0,12,0,0" />
+                        <local:StatusRow x:Name="twinStatus" Margin="0,10,0,0" />
+                        <!-- files can't be shared there (another drive, not NTFS): the other way in, a separate full copy -->
+                        <Button x:Name="lnkFreshInstead" Style="{StaticResource Btn.Link}" Content="Download a separate copy instead" FontSize="13"
+                                HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+
+                    <!-- patched directly: the folder, what it takes, and the one thing to know -->
+                    <StackPanel x:Name="dlDirect" Visibility="Collapsed">
+                        <Border Background="#C70A0A0A" BorderBrush="#33FFFFFF" BorderThickness="1" Margin="0,22,0,0">
+                            <Grid Margin="20,14,16,13">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <local:Icon Kind="folder" Size="24" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" Foreground="{StaticResource C.Bone70B}" />
+                                <StackPanel Grid.Column="1">
+                                    <local:TrackedText Text="Folder to patch" FontFamily="{StaticResource F.UIMedium}" FontSize="15" Tracking="0.05" Foreground="{StaticResource C.BoneB}" />
+                                    <TextBlock x:Name="lblDirectPath" Style="{StaticResource T.Small}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" />
+                                    <TextBlock x:Name="lblDirectSpace" Style="{StaticResource T.Small}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <Button x:Name="btnDirectChange" Grid.Column="2" Style="{StaticResource Btn.Quiet}" Content="Change" FontSize="13" VerticalAlignment="Top" Margin="14,0,0,0" />
+                            </Grid>
+                        </Border>
+                        <TextBlock Style="{StaticResource T.Small}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19" Margin="0,12,0,0"
+                                   Text="The game in this folder becomes Unchained. Use a copy, not the game you play online." />
+                        <local:StatusRow x:Name="directStatus" Margin="0,10,0,0" />
+                    </StackPanel>
+
+                    <!-- shared by a fresh download and an update -->
+                    <CheckBox x:Name="chkLanguages" Style="{StaticResource Check}" Margin="0,20,0,0">
+                        <TextBlock>
+                            <Run Text="All voice languages" /><Run Text="   +5.2 GB" Foreground="{StaticResource C.Bone45B}" />
+                        </TextBlock>
+                    </CheckBox>
+
+                    <!-- where it goes (while downloading or paused) -->
+                    <StackPanel x:Name="dlTarget" Orientation="Horizontal" Margin="0,16,0,0" Visibility="Collapsed">
+                        <local:Icon Kind="folder" Size="15" Foreground="{StaticResource C.TextFaintB}" />
+                        <TextBlock x:Name="lblTarget" Style="{StaticResource T.Small}" Foreground="{StaticResource C.TextMutedB}" Margin="10,0,0,0" MaxWidth="390" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="dlActions" Orientation="Horizontal" Margin="0,24,0,0">
+                        <Button x:Name="btnMain" Style="{StaticResource Btn.Primary}" MinWidth="168" Content="Download" />
+                        <Button x:Name="lnkLocate" Style="{StaticResource Btn.Quiet}" Content="I already have For Honor"
+                                Margin="16,0,0,0" VerticalAlignment="Center" />
+                        <!-- a verify or repair of an installed game: stop it and go back to the launcher, which says what's left -->
+                        <Button x:Name="lnkCancelVerify" Style="{StaticResource Btn.Quiet}" Content="Cancel"
+                                Margin="16,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                    </StackPanel>
+                    <local:StatusRow x:Name="dlStatus" Margin="0,16,0,0" />
+                </StackPanel>
+
+                <!-- ============ launcher -->
+                <!-- the launcher sits low, like a game launcher's: the logo at the top, the art in between, the
+                     actions near the bottom (a short page on the top line left the lower half empty) -->
+                <StackPanel x:Name="pageDone" Width="440" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,44" Visibility="Collapsed">
+                    <!-- no status line: the main button already says what state the game is in (Play / Install patch);
+                         no title either: the pinned logo above is the launcher's heading -->
+
+                    <!-- an Unchained folder that shares its files with a retail install (LinkedInstall): Steam patched some
+                         shared files in place, so they need their build 70.737 version again before Play (Repair) -->
+                    <Border x:Name="repairCard" Background="#C70A0A0A" BorderBrush="#33FFFFFF" BorderThickness="1" Padding="20,16,16,16" Margin="0,0,0,18" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <local:Icon Kind="triangle-alert" Size="24" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" Foreground="{StaticResource C.BoneB}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <local:TrackedText x:Name="lblRepairTitle" Text="Steam updated shared files" FontFamily="{StaticResource F.UIMedium}" FontSize="15" Tracking="0.05" Foreground="{StaticResource C.BoneB}" />
+                                <TextBlock x:Name="lblRepairSub" Style="{StaticResource T.Small}" Margin="0,5,0,0" TextTrimming="None" TextWrapping="Wrap" LineHeight="18" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- while the patch isn't installed: one line, then the package that will be installed -->
+                    <StackPanel x:Name="pkgCard" Margin="0,0,0,26">
+                        <TextBlock Text="For Honor is ready. Install the Unchained patch to play." Style="{StaticResource T.Body}" />
+                        <Border Background="#C70A0A0A" BorderBrush="#33FFFFFF" BorderThickness="1" Padding="20,16,16,16" Margin="0,18,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <local:Icon x:Name="pkgIcon" Kind="package" Size="24" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <local:TrackedText x:Name="lblPkgName" Text="Unchained patch" FontFamily="{StaticResource F.UIMedium}" FontSize="15" Tracking="0.05"
+                                                       Foreground="{StaticResource C.BoneB}" />
+                                    <TextBlock x:Name="lblPkgSub" Style="{StaticResource T.Small}" Margin="0,5,0,0" TextTrimming="None" TextWrapping="Wrap" LineHeight="18" />
+                                </StackPanel>
+                                <Button x:Name="btnArchive" Grid.Column="2" Style="{StaticResource Btn.Quiet}" Content="Choose file" FontSize="13" VerticalAlignment="Center" Margin="14,0,0,0" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel x:Name="doneButtons" Orientation="Horizontal">
+                        <Button x:Name="btnInstall" Style="{StaticResource Btn.Primary}" Height="60" MinWidth="240" FontSize="17" Content="Play" />
+                        <Button x:Name="btnSettings" Style="{StaticResource Btn.Icon}" Height="60" Width="60" Margin="10,0,0,0" FontSize="18"
+                                ToolTip="Manage">
+                            <local:Icon Kind="settings" Size="20" />
+                            <Button.ContextMenu>
+                                <ContextMenu x:Name="settingsMenu" Placement="Bottom">
+                                    <MenuItem x:Name="miOpen" Header="Open game folder" Tag="folder-open" />
+                                    <MenuItem x:Name="miTool" Header="Offline Tool" Tag="wrench" />
+                                    <Separator />
+                                    <MenuItem x:Name="miVerify" Header="Verify game files" Tag="shield-check" />
+                                    <MenuItem x:Name="miReinstall" Header="Reinstall patch" Tag="refresh-cw" />
+                                    <!-- an install patched in place by an older version of this app (Steam / Ubisoft folder) -->
+                                    <MenuItem x:Name="miRemoveFhu" Header="Remove Unchained from this folder" Tag="log-out" Visibility="Collapsed" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </StackPanel>
+                    <local:StatusRow x:Name="installStatus" Margin="0,16,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                        <local:Icon Kind="folder" Size="15" Foreground="{StaticResource C.TextFaintB}" />
+                        <TextBlock x:Name="lblDoneMsg" Style="{StaticResource T.Small}" Foreground="{StaticResource C.TextMutedB}" Margin="10,0,0,0" MaxWidth="320" VerticalAlignment="Center" />
+                        <Button x:Name="lnkChangeFolder" Style="{StaticResource Btn.Link}" Content="Change" FontSize="12.5" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <!-- an Unchained folder that shares the game's files: what it really takes (Explorer shows the full size) -->
+                    <TextBlock x:Name="lblShareNote" Style="{StaticResource T.Small}" Foreground="{StaticResource C.Bone45B}" Margin="25,6,0,0"
+                               TextWrapping="Wrap" TextTrimming="None" Visibility="Collapsed" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ================================================= activity dock: download / verify / install
+                 The graph is the ground of the dock: edge to edge across the window, resting on the footer's hairline. The figures sit on top: state, percentage,
+                 amount and file on the left; network (with its peak), disk and time left on the right. -->
+            <Border x:Name="dock" Grid.Row="2" Background="#F50B0B0B" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0" Visibility="Collapsed">
+                <Grid>
+                    <Grid x:Name="dockGraph" Height="58" VerticalAlignment="Bottom">
+                        <local:SpeedGraph x:Name="graph" />
+                    </Grid>
+                    <local:ProgressLine x:Name="bar" VerticalAlignment="Top" Height="4" Margin="0,-1,0,0" />
+
+                    <Grid x:Name="dockContent" Margin="64,22,64,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <local:TrackedText x:Name="lblDockState" Text="Downloading" Style="{StaticResource T.Label}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <TextBlock x:Name="lblPct" Text="0.0" Style="{StaticResource T.Figure}" FontSize="36" />
+                                <TextBlock Text="%" FontFamily="{StaticResource F.UIMedium}" FontSize="18" Foreground="{StaticResource C.Bone55B}" Margin="4,0,0,7" VerticalAlignment="Bottom" />
+                            </StackPanel>
+                            <TextBlock x:Name="lblAmount" Style="{StaticResource T.Small}" MaxWidth="420" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="lblDockFile" Style="{StaticResource T.Small}" Foreground="{StaticResource C.Bone45B}" MaxWidth="320" HorizontalAlignment="Left" Margin="0,2,0,0" />
+                        </StackPanel>
+
+                        <!-- live figures; the short lines are the graph's legend -->
+                        <StackPanel x:Name="dockStats" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                            <StackPanel x:Name="statNet" Margin="0,0,48,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Rectangle Width="14" Height="2" Fill="#D9EDEBE7" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <local:TrackedText Text="Network" Style="{StaticResource T.Label}" />
+                                </StackPanel>
+                                <TextBlock x:Name="lblSpeed" Text="—" FontFamily="{StaticResource F.UIMedium}" FontSize="20" Foreground="{StaticResource C.BoneB}" Margin="0,6,0,0" />
+                                <TextBlock x:Name="lblPeak" Style="{StaticResource T.Small}" Foreground="{StaticResource C.Bone45B}" Margin="0,1,0,0" />
+                            </StackPanel>
+                            <StackPanel x:Name="statDisk" Margin="0,0,48,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Rectangle Width="14" Height="2" Fill="{StaticResource C.AccentB}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <local:TrackedText Text="Disk" Style="{StaticResource T.Label}" />
+                                </StackPanel>
+                                <TextBlock x:Name="lblDisk" Text="—" FontFamily="{StaticResource F.UIMedium}" FontSize="20" Foreground="{StaticResource C.BoneB}" Margin="0,6,0,0" />
+                            </StackPanel>
+                            <StackPanel x:Name="statEta">
+                                <local:TrackedText Text="Time left" Style="{StaticResource T.Label}" />
+                                <TextBlock x:Name="lblEta" Text="—" FontFamily="{StaticResource F.UIMedium}" FontSize="20" Foreground="{StaticResource C.BoneB}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ================================================= footer: a band of its own along the bottom edge.
+                 The build on the left, the activity log on the right. -->
+            <Border x:Name="footer" Grid.Row="3" Height="36" Background="#F5080808" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0">
+                <Grid Margin="64,0,64,0">
+                    <TextBlock x:Name="lblBuild" Text="Build 70.737" Style="{StaticResource T.Small}" Foreground="{StaticResource C.Bone45B}" VerticalAlignment="Center" />
+                    <Button x:Name="btnLog" Style="{StaticResource Btn.Quiet}" local:Ui.Icon="scroll-text" Content="Activity log" FontSize="12.5"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="What the downloader is doing, line by line" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ================================================= activity log: a panel that slides over the right side,
+             between the title bar and the footer; the rest of the window stays visible, dimmed (click it to close).
+             The latest progress line is pinned in "Now"; the list keeps the events, errors in red. -->
+        <Grid x:Name="logOverlay" Visibility="Collapsed">
+            <Rectangle x:Name="logScrim" Fill="#99050505" Margin="0,44,0,36" />
+            <Border Width="500" HorizontalAlignment="Right" Margin="0,44,0,36" Background="#FA101010" BorderBrush="#2EFFFFFF" BorderThickness="1,0,0,0">
+                <DockPanel>
+                    <!-- header -->
+                    <Grid DockPanel.Dock="Top" Margin="28,24,20,0">
+                        <StackPanel Orientation="Horizontal">
+                            <local:Icon Kind="scroll-text" Size="22" StrokeWidth="1.6" Margin="0,0,14,0" />
+                            <local:TrackedText Text="Activity log" Style="{StaticResource T.Title}" FontSize="20" Tracking="0.05" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button x:Name="btnCopyLog" Style="{StaticResource Btn.Quiet}" local:Ui.Icon="copy" Content="Copy" FontSize="13" ToolTip="Copy the whole log" />
+                            <Button x:Name="btnCloseLog" Style="{StaticResource Btn.Chrome}" Width="36" Height="36" Margin="12,0,0,0" ToolTip="Close">
+                                <local:Icon Kind="x" Size="16" StrokeWidth="1.5" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- now: the latest progress line, pinned -->
+                    <Border x:Name="logNow" DockPanel.Dock="Top" Margin="28,20,28,0" Background="#0DFFFFFF" Padding="14,10" Visibility="Collapsed">
+                        <StackPanel>
+                            <local:TrackedText Text="Now" Style="{StaticResource T.Label}" />
+                            <TextBlock x:Name="lblLogNow" Style="{StaticResource T.Small}" Foreground="{StaticResource C.BoneB}" Margin="0,5,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Rectangle DockPanel.Dock="Top" Height="1" Fill="#1FFFFFFF" Margin="0,20,0,0" />
+
+                    <Grid>
+                        <ScrollViewer x:Name="logScroll" VerticalScrollBarVisibility="Auto" Padding="28,16,16,16">
+                            <ItemsControl x:Name="logList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,12,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="66" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Time}" FontFamily="{StaticResource F.Mono}" FontSize="11.5" Foreground="{StaticResource C.Bone45B}" Margin="0,2,0,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{Binding Brush}" FontFamily="{StaticResource F.Body}" FontSize="13"
+                                                       TextWrapping="Wrap" LineHeight="19" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <!-- nothing logged yet -->
+                        <StackPanel x:Name="logEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40,0">
+                            <local:Icon Kind="scroll-text" Size="40" StrokeWidth="1.2" Foreground="{StaticResource C.Bone45B}" />
+                            <TextBlock Text="Nothing yet. Steam activity shows up here once a sign-in or download starts."
+                                       Style="{StaticResource T.Small}" TextWrapping="Wrap" TextTrimming="None" TextAlignment="Center" Margin="0,14,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ================================================= dialog -->
+        <Grid x:Name="dlgOverlay" Visibility="Collapsed">
+            <!-- dialog: a plain dark panel, hairline edge; an icon that fits the question, the title in capitals,
+                 one or two lines of text, then the buttons on their own band under a hairline. Only errors are coloured. -->
+            <Rectangle Fill="#D6050505" />
+            <Border Width="480" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="#FA121212" BorderBrush="#33FFFFFF" BorderThickness="1">
+                <StackPanel>
+                    <Grid Margin="32,30,36,30">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <local:Icon x:Name="dlgIcon" Size="26" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" />
+                        <StackPanel Grid.Column="1">
+                            <local:TrackedText x:Name="dlgTitle" Style="{StaticResource T.Title}" FontSize="22" Tracking="0.05" />
+                            <TextBlock x:Name="dlgMsg" Style="{StaticResource T.Body}" Margin="0,10,0,0" />
+                            <CheckBox x:Name="dlgCheck" Style="{StaticResource Check}" Margin="0,20,0,0" Visibility="Collapsed">
+                                <TextBlock TextWrapping="Wrap">
+                                    <Run x:Name="dlgCheckText" /><Run x:Name="dlgCheckNote" Foreground="{StaticResource C.Bone45B}" />
+                                </TextBlock>
+                            </CheckBox>
+                        </StackPanel>
+                    </Grid>
+                    <Border BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0" Background="#0D0D0D" Padding="36,18">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="dlgNo" Style="{StaticResource Btn.Secondary}" Height="44" MinWidth="112" />
+                            <Button x:Name="dlgYes" Style="{StaticResource Btn.Primary}" Height="44" MinWidth="128" Padding="24,0" Margin="10,0,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
