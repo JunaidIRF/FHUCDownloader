@@ -66,6 +66,11 @@ static class Program
             Environment.Exit(DevChecks.DiffDir(args[1], args[2]));
             return;
         }
+        if (args.Length >= 2 && args[0] == "--test-update")
+        {
+            Environment.Exit(DevChecks.TestUpdate(args[1], args.Length > 2));
+            return;
+        }
         if (args.Length >= 2 && args[0] == "--render")
         {
             CreateApp();
@@ -84,7 +89,7 @@ static class Program
 #endif
 
         // one window only: two downloads into the same folder would fight over the files
-        using var single = new Mutex(true, @"Local\FHUCDownloader", out var first);
+        single = new Mutex(true, @"Local\FHUCDownloader", out var first);
         if (!first)
         {
             NativeMethods.BringExistingToFront(MainWindow.WindowTitle);
@@ -97,6 +102,10 @@ static class Program
         TaskScheduler.UnobservedTaskException += (_, e) => { Log(e.Exception); e.SetObserved(); };
         app.Run(new MainWindow());
     }
+
+    static Mutex single;
+    /// <summary>This one is closing after an update: the next may open.</summary>
+    public static void LetGo() { single?.Dispose(); single = null; }
 
     /// <summary>The WPF application with the theme (colors, fonts, control styles) loaded.</summary>
     static Application CreateApp()

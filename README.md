@@ -26,6 +26,8 @@ Step by step with pictures: **[setup guide](https://junaidirf.github.io/unchaine
 
 **By downloading or using this mod, you certify that you own a legally purchased copy of the original game.**
 
+**Updates:** when there is a new version, a line at the bottom of the window says so. Nothing is downloaded before you click it. Your settings and saves stay.
+
 Your Steam password is never saved, only a login token if you want.
 
 <table>
@@ -39,6 +41,8 @@ Your Steam password is never saved, only a login token if you want.
 Needs the .NET 10 SDK:
 
     build_release.bat
+
+`python tests/update.py FHUCDownloader/bin/Debug/net10.0-windows/FHUCDownloader.exe` checks the update with made-up releases (needs Python and a Debug build: `dotnet build FHUCDownloader`).
 
 ## Licence
 GPL-2.0, see [LICENSE](LICENSE). Copyright (C) 2026 [JunaidIRF](https://junaidirf.github.io).

@@ -11,7 +11,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- WPF's font engine needs culture data, so no InvariantGlobalization; Program pins the invariant culture instead -->
-    <Version>0.0.1</Version>
+    <Version>0.0.2</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>For Honor: Unchained Downloader</Product>
     <Description>Downloads For Honor and installs For Honor: Unchained</Description>

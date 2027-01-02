@@ -7,12 +7,15 @@
 :: Usage: build_release.bat              both
 ::        build_release.bat small        only the small one
 ::        build_release.bat standalone   only the standalone one
+::        build_release.bat both ci      without questions and windows (the workflow on GitHub, release.py)
 setlocal
 set "WHAT=%~1"
 if "%WHAT%"=="" set "WHAT=both"
+set "ASK=pause"
+if /i "%~2"=="ci" set "ASK=rem"
 if /i not "%WHAT%"=="both" if /i not "%WHAT%"=="small" if /i not "%WHAT%"=="standalone" (
     echo Usage: %~nx0 [both ^| small ^| standalone]
-    pause
+    %ASK%
     exit /b 1
 )
 
@@ -22,7 +25,7 @@ for /f "tokens=1" %%v in ('dotnet --list-sdks 2^>nul ^| findstr /b "10."') do se
 if not defined SDK (
     echo The .NET 10 SDK is not installed.
     echo Get it from https://dotnet.microsoft.com/download/dotnet/10.0 ^(SDK, x64^), then run this again.
-    pause
+    %ASK%
     exit /b 1
 )
 echo Using .NET SDK %SDK%
@@ -31,7 +34,7 @@ echo Using .NET SDK %SDK%
 tasklist /fi "imagename eq FHUCDownloader.exe" 2>nul | find /i "FHUCDownloader.exe" >nul
 if not errorlevel 1 (
     echo FHUCDownloader is running. Close it first, then run this again.
-    pause
+    %ASK%
     exit /b 1
 )
 
@@ -70,12 +73,12 @@ echo.
 echo Done:
 if exist "..\dist\small\FHUCDownloader.exe" for %%F in ("..\dist\small\FHUCDownloader.exe") do echo   dist\small\FHUCDownloader.exe       %%~zF bytes
 if exist "..\dist\standalone\FHUCDownloader.exe" for %%F in ("..\dist\standalone\FHUCDownloader.exe") do echo   dist\standalone\FHUCDownloader.exe  %%~zF bytes
-start "" explorer "%~dp0dist"
-pause
+if /i not "%~2"=="ci" start "" explorer "%~dp0dist"
+%ASK%
 exit /b 0
 
 :fail
 echo.
 echo BUILD FAILED (see the messages above)
-pause
+%ASK%
 exit /b 1

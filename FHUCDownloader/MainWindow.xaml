@@ -557,7 +557,12 @@
                  The build on the left, the activity log on the right. -->
             <Border x:Name="footer" Grid.Row="3" Height="36" Background="#F5080808" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0">
                 <Grid Margin="64,0,64,0">
-                    <TextBlock x:Name="lblBuild" Text="Build 70.737" Style="{StaticResource T.Small}" Foreground="{StaticResource C.Bone45B}" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="lblBuild" Text="Build 70.737" Style="{StaticResource T.Small}" Foreground="{StaticResource C.Bone45B}" VerticalAlignment="Center" />
+                        <!-- new versions: says something only when there is one (MainWindow.Updates.cs) -->
+                        <Ellipse x:Name="updateDot" Width="6" Height="6" Fill="{StaticResource C.BoneB}" Margin="24,1,-16,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                        <Button x:Name="btnUpdate" Style="{StaticResource Btn.Quiet}" Content="Check for updates" FontSize="12.5" Margin="24,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
                     <Button x:Name="btnLog" Style="{StaticResource Btn.Quiet}" local:Ui.Icon="scroll-text" Content="Activity log" FontSize="12.5"
                             HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="What the downloader is doing, line by line" />
                 </Grid>
@@ -640,6 +645,10 @@
                         <local:Icon x:Name="dlgIcon" Size="26" StrokeWidth="1.6" VerticalAlignment="Top" Margin="0,1,18,0" />
                         <StackPanel Grid.Column="1">
                             <local:TrackedText x:Name="dlgTitle" Style="{StaticResource T.Title}" FontSize="22" Tracking="0.05" />
+                            <!-- what is new in a version: as long as it is, the window stays the same -->
+                            <ScrollViewer x:Name="dlgNews" MaxHeight="250" Margin="0,10,-12,8" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                                <TextBlock x:Name="dlgNewsText" Style="{StaticResource T.Body}" Margin="0,0,14,0" />
+                            </ScrollViewer>
                             <TextBlock x:Name="dlgMsg" Style="{StaticResource T.Body}" Margin="0,10,0,0" />
                             <CheckBox x:Name="dlgCheck" Style="{StaticResource Check}" Margin="0,20,0,0" Visibility="Collapsed">
                                 <TextBlock TextWrapping="Wrap">

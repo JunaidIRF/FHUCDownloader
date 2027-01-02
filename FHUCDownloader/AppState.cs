@@ -34,6 +34,8 @@ sealed class AppState
     public bool VerifyActive { get; set; }
     /// <summary>false = English voices only (default, like a Ubisoft install).</summary>
     public bool AllLanguages { get; set; }
+    /// <summary>Look for a new version when the app opens (only a line in the footer).</summary>
+    public bool UpdateNotice { get; set; } = true;
 
     public static AppState Load()
     {

@@ -6,6 +6,8 @@
 !/LICENSE
 !/build_release.bat
 !/docs/
+!/tests/
+!/.github/
 !/FHUCDownloader/
 !/DepotDownloaderMod-master/
 !/fh.keys
@@ -16,6 +18,8 @@
 *.dll
 *.7z
 *.sha256
+__pycache__/
+*.pyc
 *.config
 Thumbs.db
 bin/

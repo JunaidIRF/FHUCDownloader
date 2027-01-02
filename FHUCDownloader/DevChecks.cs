@@ -559,6 +559,42 @@ static class DevChecks
         }
     }
 
+    /// <summary>
+    /// The update, with a made-up release on a local server (FHUC_DEV_FEED, FHUC_DEV_DATA; tests/update.py starts it): what there is, a damaged file, the install into a game folder.
+    /// app: this exe is replaced too, so run it from a copy.
+    /// </summary>
+    public static int TestUpdate(string dir, bool app)
+    {
+        var log = new List<string>();
+        try
+        {
+            Updater.CleanUp();
+            var r = Updater.LatestAsync().GetAwaiter().GetResult();
+            log.Add($"latest: {r?.Version} install {r?.CanInstall} app {r?.App?.Name} notes [{r?.Notes.Replace("\n", " / ")}]");
+            log.Add($"here: app {Updater.AppVersion}, Unchained {Updater.ModVersion(dir)}, counts {Updater.Current(dir)}");
+            if (r?.Mod == null) return 2;
+            var steps = 0;
+            var zip = Updater.DownloadAsync(r.Mod, new SyncFraction(_ => steps++)).GetAwaiter().GetResult();
+            log.Add($"downloaded {new FileInfo(zip).Length} bytes, progress {steps > 0}");
+            try { Updater.DownloadAsync(r.Mod with { Name = "damaged.zip", Sha256 = new string('0', 64) }, null).GetAwaiter().GetResult(); log.Add("damaged: TAKEN"); }
+            catch (InvalidDataException) { log.Add("damaged: refused"); }
+            Updater.InstallAsync(zip, dir, null).GetAwaiter().GetResult();
+            log.Add($"installed: Unchained {Updater.ModVersion(dir)}");
+            File.WriteAllText(Path.Combine(dir, Updater.VersionFile), "0.0.1"); // as after the older full package
+            Updater.InstallKeptAsync(dir).GetAwaiter().GetResult();
+            log.Add($"after a reinstall of the old package: Unchained {Updater.ModVersion(dir)}");
+            if (app)
+            {
+                Updater.ReplaceApp(Updater.DownloadAsync(r.App, null).GetAwaiter().GetResult());
+                log.Add("app replaced, old one kept until the next start: " + File.Exists(Path.ChangeExtension(Environment.ProcessPath, ".old.exe")));
+            }
+            return 0;
+        }
+        catch (Exception ex) { log.Add("FAILED: " + ex); return 1; }
+        finally { File.WriteAllLines(Path.Combine(dir, "_test_update.txt"), log); }
+    }
+    sealed class SyncFraction(Action<double> a) : IProgress<double> { public void Report(double v) => a(v); }
+
     sealed class SyncProgress(Action<(double Fraction, string File)> a) : IProgress<(double Fraction, string File)>
     {
         public void Report((double Fraction, string File) value) => a(value);
@@ -789,6 +825,16 @@ static class DevChecks
             st.Phase = AppState.PhaseInstalled; // already set: RefreshDoneButtons has nothing to save
             f.GoDone();
             Shot("6_ready_to_play");
+            f.release = Updater.Read("{\"tag_name\":\"v9.0.0\",\"html_url\":\"https://github.com/\",\"body\":\"**New**\\n- Undo and redo in the move editor\\n- Survival for up to 16 players\\n\\n**Fixed**\\n- The small freeze every few seconds\"}");
+            f.ShowUpdateLine();
+            Shot("6b_update_there");
+            _ = f.OfferUpdateAsync();
+            Shot("6c_update_dialog");
+            f.CloseDialog(false);
+            f.ShowUpdateLine("Downloading the update, 45 %");
+            Shot("6d_update_running");
+            f.release = null;
+            f.ShowUpdateLine();
 
             // the same texts the app uses (MainWindow.xaml.cs)
             _ = f.AskAsync("Verify game files?", "Files that differ from build 70.737 are downloaded again, then the patch is reapplied.",

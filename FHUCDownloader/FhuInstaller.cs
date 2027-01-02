@@ -150,12 +150,39 @@ static class FhuInstaller
         }
     }
 
+    /// <summary>Before files go into a game folder. In a folder patched directly its own files are kept, not replaced (DirectInstall): these are their names.</summary>
+    public static HashSet<string> BeginPatch(string gameDir, IEnumerable<string> keys)
+    {
+        if (!DirectInstall.IsDirect(gameDir)) return null;
+        DirectInstall.WillPatch(gameDir, keys);
+        return DirectInstall.Had(gameDir);
+    }
+
+    /// <summary>One file of a package or an update, by its path in the game folder.</summary>
+    public static void PutFile(string gameDir, HashSet<string> had, string key, Action<Stream> write)
+    {
+        var root = Path.GetFullPath(gameDir) + Path.DirectorySeparatorChar;
+        var target = Path.GetFullPath(Path.Combine(root, key.Replace('/', '\\')));
+        if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Unsafe path in archive: " + key);
+        if (KeepExisting(key, target)) return; // the player's own settings: keep them on a reinstall
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        if (File.Exists(target) && !(had != null && DirectInstall.KeepForPatch(gameDir, had, key.Replace('/', '\\'))))
+        {
+            // a new file, never written through: in an Unchained folder that shares a retail install's files
+            // (LinkedInstall), writing into an existing name could change the retail file behind it
+            File.SetAttributes(target, FileAttributes.Normal);
+            File.Delete(target);
+        }
+        using var fs = File.Create(target);
+        write(fs);
+    }
+
     public static Task InstallAsync(string archive, string gameDir, IProgress<(double Fraction, string File)> progress)
     {
         return Task.Run(() =>
         {
             CheckSha256(archive);
-            var root = Path.GetFullPath(gameDir) + Path.DirectorySeparatorChar;
             // our package is packed with a 256 MB dictionary (maximum 7-Zip compression);
             // SharpCompress refuses more than 64 MB unless allowed (it caps memory for unknown archives)
             SharpCompress.Common.DictionarySizeLimits.Lzma2 = Math.Max(SharpCompress.Common.DictionarySizeLimits.Lzma2, 512L * 1024 * 1024);
@@ -163,37 +190,14 @@ static class FhuInstaller
             using var a = SevenZipArchive.OpenArchive(archive);
             var total = Math.Max(1L, a.Entries.Where(e => !e.IsDirectory).Sum(e => e.Size));
             long done = 0;
-            // a folder patched directly: its own files are kept, not replaced (DirectInstall)
-            HashSet<string> had = null;
-            if (DirectInstall.IsDirect(gameDir))
-            {
-                DirectInstall.WillPatch(gameDir, a.Entries.Where(e => !e.IsDirectory).Select(e => e.Key));
-                had = DirectInstall.Had(gameDir);
-            }
+            var had = BeginPatch(gameDir, a.Entries.Where(e => !e.IsDirectory).Select(e => e.Key));
             using var reader = a.ExtractAllEntries();
             while (reader.MoveToNextEntry())
             {
                 var e = reader.Entry;
                 if (e.IsDirectory) continue;
-                var target = Path.GetFullPath(Path.Combine(root, e.Key.Replace('/', '\\')));
-                if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Unsafe path in archive: " + e.Key);
                 progress.Report((done / (double)total, e.Key));
-                if (KeepExisting(e.Key, target))
-                {
-                    done += e.Size; // the player's own settings: keep them on a reinstall
-                    continue;
-                }
-                Directory.CreateDirectory(Path.GetDirectoryName(target));
-                if (File.Exists(target) && !(had != null && DirectInstall.KeepForPatch(gameDir, had, e.Key.Replace('/', '\\'))))
-                {
-                    // a new file, never written through: in an Unchained folder that shares a retail install's files
-                    // (LinkedInstall), writing into an existing name could change the retail file behind it
-                    File.SetAttributes(target, FileAttributes.Normal);
-                    File.Delete(target);
-                }
-                using (var fs = File.Create(target))
-                    reader.WriteEntryTo(fs);
+                PutFile(gameDir, had, e.Key, reader.WriteEntryTo);
                 done += e.Size;
             }
             progress.Report((1.0, ""));

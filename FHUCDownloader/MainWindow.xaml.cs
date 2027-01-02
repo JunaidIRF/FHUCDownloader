@@ -217,6 +217,8 @@ partial class MainWindow : Window
             else if (logOverlay.Visibility == Visibility.Visible) { ShowLog(false); e.Handled = true; }
         };
 
+        InitUpdates();
+
         tick.Tick += (_, _) => UpdateProgress();
         SteamEngine.LineLogged += OnLogLine;
         SteamEngine.ConnectRetry += line => Dispatcher.BeginInvoke(() =>
@@ -322,6 +324,7 @@ partial class MainWindow : Window
         base.OnContentRendered(e);
         if (DevChecks.Rendering) return; // drawn by a developer check: no page choice, no auto-resume
         // no network here: Steam is only contacted when a download or verify starts (EnsureSessionAsync)
+        _ = LookForUpdateAsync(); // one question to GitHub, for the line in the footer
         try
         {
             await Task.Run(SteamEngine.Init);
@@ -1623,6 +1626,9 @@ partial class MainWindow : Window
         if (string.IsNullOrEmpty(state.ArchivePath) || !File.Exists(state.ArchivePath))
             state.ArchivePath = FhuInstaller.FindArchive(state.InstallDir) ?? "";
         archivePath = state.ArchivePath;
+        // a newer version of this app was unpacked: the package that came with it, not the one of last time
+        var own = Path.Combine(AppContext.BaseDirectory, FhuInstaller.ArchiveName);
+        if (File.Exists(own)) archivePath = own;
         installStatus.Clear();
         CheckShared();
         RefreshDoneButtons();
@@ -2051,6 +2057,7 @@ partial class MainWindow : Window
                 NativeMethods.TaskbarProgress(Hwnd, NativeMethods.TaskbarState.Normal, p.Fraction);
             });
             await FhuInstaller.InstallAsync(archive, state.InstallDir, progress);
+            await Updater.InstallKeptAsync(state.InstallDir);
             if (DirectInstall.IsDirect(state.InstallDir)) await Task.Run(() => DirectInstall.Completed(state.InstallDir));
             state.ReinstallFhu = false;
             state.AskBeforePatch = false;
@@ -2135,6 +2142,7 @@ partial class MainWindow : Window
         var tcs = new TaskCompletionSource<bool>();
         dlgWait = tcs;
         dlgTitle.Text = title;
+        dlgNews.Visibility = Visibility.Collapsed;
         dlgMsg.Text = message;
         dlgYes.Content = yes;
         dlgNo.Content = no ?? "";
